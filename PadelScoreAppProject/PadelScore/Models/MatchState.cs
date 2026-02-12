@@ -39,7 +39,8 @@ public class MatchState
             Settings = new MatchSettings
             {
                 DeuceMode = Settings.DeuceMode,
-                SetsToWin = Settings.SetsToWin
+                SetsToWin = Settings.SetsToWin,
+                MatchFormat = Settings.MatchFormat
             },
             PointHistory = new List<PointEvent>(PointHistory),
             OriginalServingTeam = OriginalServingTeam,

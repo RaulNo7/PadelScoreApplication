@@ -95,6 +95,15 @@ public static class MatchRules
     }
 
     /// <summary>
+    /// Returns true if the current set is a maxi tiebreak (3rd set in Maxi format).
+    /// </summary>
+    public static bool IsMaxiTiebreak(MatchState state)
+    {
+        return state.Settings.MatchFormat == MatchFormat.Maxi
+            && state.CurrentSetIndex == 2;
+    }
+
+    /// <summary>
     /// Returns true if the serving/receiving team is one point away from winning the match.
     /// This is true when a team needs one more set to win AND is at set point in the current set,
     /// or is at game point in a set-deciding game.
@@ -160,16 +169,20 @@ public static class MatchRules
 
         bool wouldWinSet = false;
 
+        // Maxi tiebreak: winning the tiebreak wins the set directly
+        if (IsMaxiTiebreak(state))
+        {
+            wouldWinSet = true;
+        }
         // Standard set win: at 5 games and opponent has 4 or fewer
-        if (teamGames >= 5 && teamGames - otherGames >= 1 && teamGames >= 5)
+        else if (teamGames >= 5 && teamGames - otherGames >= 1 && teamGames >= 5)
         {
             // If team has 5+ games and winning this game would give 6+ with a 2-game lead
             if (teamGames + 1 >= 6 && (teamGames + 1) - otherGames >= 2)
                 wouldWinSet = true;
         }
-
         // Tiebreak win: at 6-6 in a tiebreak
-        if (state.CurrentGame.IsTiebreak && set.GamesA == 6 && set.GamesB == 6)
+        else if (state.CurrentGame.IsTiebreak && set.GamesA == 6 && set.GamesB == 6)
         {
             // In tiebreak, winning gives 7-6
             wouldWinSet = true;
@@ -193,8 +206,9 @@ public static class MatchRules
             int teamPoints = team == Team.A ? game.TiebreakPointsA : game.TiebreakPointsB;
             int otherPoints = team == Team.A ? game.TiebreakPointsB : game.TiebreakPointsA;
 
-            // At game point if at 6+ and leading by 1+
-            return teamPoints >= 6 && teamPoints > otherPoints;
+            // At game point if at (target-1)+ and leading by 1+
+            int target = IsMaxiTiebreak(state) ? 10 : 7;
+            return teamPoints >= (target - 1) && teamPoints > otherPoints;
         }
 
         if (game.IsDeuce)

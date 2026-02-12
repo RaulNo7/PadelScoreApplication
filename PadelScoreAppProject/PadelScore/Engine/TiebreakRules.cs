@@ -5,7 +5,7 @@ namespace PadelScore.Engine;
 public static class TiebreakRules
 {
     public static (bool GameWon, Team? Winner, GameState UpdatedGame) ScoreTiebreakPoint(
-        GameState game, Team scoringTeam)
+        GameState game, Team scoringTeam, int targetPoints = 7)
     {
         var updated = game.Clone();
 
@@ -17,8 +17,8 @@ public static class TiebreakRules
         int a = updated.TiebreakPointsA;
         int b = updated.TiebreakPointsB;
 
-        // First to 7, win by 2
-        if (a >= 7 || b >= 7)
+        // First to target, win by 2
+        if (a >= targetPoints || b >= targetPoints)
         {
             int diff = a - b;
             if (diff >= 2)

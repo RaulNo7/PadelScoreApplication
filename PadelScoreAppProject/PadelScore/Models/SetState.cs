@@ -5,6 +5,8 @@ public class SetState
     public int GamesA { get; set; }
     public int GamesB { get; set; }
     public Team? Winner { get; set; }
+    public int? TiebreakPointsA { get; set; }
+    public int? TiebreakPointsB { get; set; }
 
     public SetState Clone()
     {
@@ -12,7 +14,9 @@ public class SetState
         {
             GamesA = GamesA,
             GamesB = GamesB,
-            Winner = Winner
+            Winner = Winner,
+            TiebreakPointsA = TiebreakPointsA,
+            TiebreakPointsB = TiebreakPointsB
         };
     }
 }

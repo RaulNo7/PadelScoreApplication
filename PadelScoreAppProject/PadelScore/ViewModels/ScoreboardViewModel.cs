@@ -1,4 +1,5 @@
 #if !NET10_0_OR_GREATER || ANDROID || IOS || MACCATALYST || WINDOWS
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PadelScore.Engine;
@@ -47,7 +48,31 @@ public partial class ScoreboardViewModel : ObservableObject
     private bool _isMatchCompleted;
 
     [ObservableProperty]
+    private bool _isVictoryOverlayVisible;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsScoringEnabled))]
+    private bool _isUndoOnlyMode;
+
+    [ObservableProperty]
     private string _winnerDisplay = string.Empty;
+
+    [ObservableProperty]
+    private ObservableCollection<SetDisplayItem> _setDisplayItems = [];
+
+    [ObservableProperty]
+    private bool _isTeamAPlayer1Serving;
+
+    [ObservableProperty]
+    private bool _isTeamAPlayer2Serving;
+
+    [ObservableProperty]
+    private bool _isTeamBPlayer1Serving;
+
+    [ObservableProperty]
+    private bool _isTeamBPlayer2Serving;
+
+    public bool IsScoringEnabled => !IsUndoOnlyMode;
 
     public ScoreboardViewModel(MatchRepository repository, PreferencesService preferences, ActiveMatchService activeMatch)
     {
@@ -63,6 +88,11 @@ public partial class ScoreboardViewModel : ObservableObject
             MatchState = _activeMatch.CurrentMatch;
             UpdateDisplayProperties();
         }
+    }
+
+    public void ClearActiveMatch()
+    {
+        _activeMatch.CurrentMatch = null;
     }
 
     [RelayCommand]
@@ -84,6 +114,9 @@ public partial class ScoreboardViewModel : ObservableObject
         {
             if (MatchState.PointHistory.Count == 0) return;
 
+            if (IsUndoOnlyMode)
+                IsUndoOnlyMode = false;
+
             MatchState = ScoringEngine.UndoLastPoint(MatchState);
             UpdateDisplayProperties();
             await _repository.SaveMatchAsync(MatchState);
@@ -92,6 +125,13 @@ public partial class ScoreboardViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlert("Error", ex.ToString(), "OK");
         }
+    }
+
+    [RelayCommand]
+    private void CloseVictoryOverlay()
+    {
+        IsVictoryOverlayVisible = false;
+        IsUndoOnlyMode = true;
     }
 
     [RelayCommand]
@@ -176,7 +216,29 @@ public partial class ScoreboardViewModel : ObservableObject
             ? $"({MatchState.CurrentGame.TiebreakPointsA}-{MatchState.CurrentGame.TiebreakPointsB})"
             : string.Empty;
 
+        var serverId = MatchState.ServeState.ServingPlayer.Id;
+        IsTeamAPlayer1Serving = serverId == MatchState.TeamA.Player1.Id;
+        IsTeamAPlayer2Serving = serverId == MatchState.TeamA.Player2.Id;
+        IsTeamBPlayer1Serving = serverId == MatchState.TeamB.Player1.Id;
+        IsTeamBPlayer2Serving = serverId == MatchState.TeamB.Player2.Id;
+
+        // Build per-set display items
+        var items = new ObservableCollection<SetDisplayItem>();
+        foreach (var set in MatchState.Sets.Where(s => s.Winner != null || s.GamesA > 0 || s.GamesB > 0))
+        {
+            var item = new SetDisplayItem
+            {
+                SetScore = $"{set.GamesA}-{set.GamesB}",
+                HasTiebreak = set.TiebreakPointsA.HasValue
+            };
+            if (item.HasTiebreak)
+                item.TiebreakScore = $"({set.TiebreakPointsA}-{set.TiebreakPointsB})";
+            items.Add(item);
+        }
+        SetDisplayItems = items;
+
         IsMatchCompleted = MatchState.Status == MatchStatus.Completed;
+        IsVictoryOverlayVisible = IsMatchCompleted && !IsUndoOnlyMode;
 
         if (IsMatchCompleted && MatchState.Winner != null)
         {

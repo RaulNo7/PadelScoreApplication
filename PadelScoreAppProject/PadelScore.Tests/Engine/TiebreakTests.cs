@@ -45,6 +45,44 @@ public class TiebreakTests
         winner.Should().Be(Team.A);
     }
 
+    [Fact]
+    public void ScoreTiebreakPoint_MaxiTarget10_DoesNotWinAtSeven()
+    {
+        var game = new GameState { IsTiebreak = true, TiebreakPointsA = 6, TiebreakPointsB = 4 };
+        var (won, _, _) = TiebreakRules.ScoreTiebreakPoint(game, Team.A, targetPoints: 10);
+
+        won.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ScoreTiebreakPoint_MaxiTarget10_WinsAtTen()
+    {
+        var game = new GameState { IsTiebreak = true, TiebreakPointsA = 9, TiebreakPointsB = 7 };
+        var (won, winner, _) = TiebreakRules.ScoreTiebreakPoint(game, Team.A, targetPoints: 10);
+
+        won.Should().BeTrue();
+        winner.Should().Be(Team.A);
+    }
+
+    [Fact]
+    public void ScoreTiebreakPoint_MaxiTarget10_TenToNine_DoesNotWin()
+    {
+        var game = new GameState { IsTiebreak = true, TiebreakPointsA = 9, TiebreakPointsB = 9 };
+        var (won, _, _) = TiebreakRules.ScoreTiebreakPoint(game, Team.A, targetPoints: 10);
+
+        won.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ScoreTiebreakPoint_MaxiTarget10_ElevenToNine_Wins()
+    {
+        var game = new GameState { IsTiebreak = true, TiebreakPointsA = 10, TiebreakPointsB = 9 };
+        var (won, winner, _) = TiebreakRules.ScoreTiebreakPoint(game, Team.A, targetPoints: 10);
+
+        won.Should().BeTrue();
+        winner.Should().Be(Team.A);
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, true)]   // After first point

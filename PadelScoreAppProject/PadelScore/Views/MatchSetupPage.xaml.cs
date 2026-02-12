@@ -17,10 +17,22 @@ public partial class MatchSetupPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        FormatThreeSets.IsChecked = _vm.SelectedMatchFormat == MatchFormat.ThreeSets;
+        FormatMaxi.IsChecked = _vm.SelectedMatchFormat == MatchFormat.Maxi;
         DeuceAdvantage.IsChecked = _vm.SelectedDeuceMode == DeuceMode.Advantage;
         DeuceGoldenPoint.IsChecked = _vm.SelectedDeuceMode == DeuceMode.GoldenPoint;
         DeuceKillerPoint.IsChecked = _vm.SelectedDeuceMode == DeuceMode.KillerPoint;
         DeuceStarPoint.IsChecked = _vm.SelectedDeuceMode == DeuceMode.StarPoint;
+    }
+
+    private void OnMatchFormatChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (sender is RadioButton rb && e.Value)
+        {
+            _vm.SelectedMatchFormat = rb.Content?.ToString() == "Maxi"
+                ? MatchFormat.Maxi
+                : MatchFormat.ThreeSets;
+        }
     }
 
     private void OnDeuceModeChanged(object? sender, CheckedChangedEventArgs e)

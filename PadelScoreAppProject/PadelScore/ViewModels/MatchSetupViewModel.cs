@@ -26,6 +26,9 @@ public partial class MatchSetupViewModel : ObservableObject
     private string _teamBPlayer2Name = string.Empty;
 
     [ObservableProperty]
+    private MatchFormat _selectedMatchFormat = MatchFormat.ThreeSets;
+
+    [ObservableProperty]
     private DeuceMode _selectedDeuceMode = DeuceMode.Advantage;
 
     [ObservableProperty]
@@ -43,6 +46,7 @@ public partial class MatchSetupViewModel : ObservableObject
         _preferences = preferences;
         _activeMatch = activeMatch;
         _selectedDeuceMode = _preferences.DefaultDeuceMode;
+        _selectedMatchFormat = _preferences.DefaultMatchFormat;
     }
 
     partial void OnTeamAPlayer1NameChanged(string value) => ValidateForm();
@@ -75,7 +79,8 @@ public partial class MatchSetupViewModel : ObservableObject
         var settings = new MatchSettings
         {
             DeuceMode = SelectedDeuceMode,
-            SetsToWin = 2
+            SetsToWin = 2,
+            MatchFormat = SelectedMatchFormat
         };
 
         var match = ScoringEngine.CreateMatch(a1, a2, b1, b2, settings, FirstServingTeam, firstServer);

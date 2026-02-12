@@ -65,7 +65,8 @@ public static class ScoringEngine
             new MatchSettings
             {
                 DeuceMode = state.Settings.DeuceMode,
-                SetsToWin = state.Settings.SetsToWin
+                SetsToWin = state.Settings.SetsToWin,
+                MatchFormat = state.Settings.MatchFormat
             },
             state.OriginalServingTeam,
             state.OriginalServingPlayer);
@@ -102,7 +103,13 @@ public static class ScoringEngine
     {
         var setScores = state.Sets
             .Where(s => s.Winner != null || s.GamesA > 0 || s.GamesB > 0)
-            .Select(s => $"{s.GamesA}-{s.GamesB}");
+            .Select(s =>
+            {
+                var score = $"{s.GamesA}-{s.GamesB}";
+                if (s.TiebreakPointsA.HasValue)
+                    score += $"({s.TiebreakPointsA}-{s.TiebreakPointsB})";
+                return score;
+            });
         return string.Join(", ", setScores);
     }
 
@@ -116,8 +123,9 @@ public static class ScoringEngine
 
     private static MatchState HandleTiebreakPoint(MatchState state, Team scoringTeam)
     {
+        int targetPoints = MatchRules.IsMaxiTiebreak(state) ? 10 : 7;
         var (gameWon, winner, updatedGame) = TiebreakRules.ScoreTiebreakPoint(
-            state.CurrentGame, scoringTeam);
+            state.CurrentGame, scoringTeam, targetPoints);
 
         state.CurrentGame = updatedGame;
 
@@ -189,11 +197,28 @@ public static class ScoringEngine
     private static MatchState HandleGameWon(MatchState state, Team winner)
     {
         var set = state.Sets[state.CurrentSetIndex];
+        bool isMaxi = MatchRules.IsMaxiTiebreak(state);
 
-        if (winner == Team.A)
-            set.GamesA++;
+        // Save tiebreak scores to the set for later display
+        if (state.CurrentGame.IsTiebreak)
+        {
+            set.TiebreakPointsA = state.CurrentGame.TiebreakPointsA;
+            set.TiebreakPointsB = state.CurrentGame.TiebreakPointsB;
+        }
+
+        if (isMaxi)
+        {
+            // Maxi tiebreak: display as 7-6
+            set.GamesA = winner == Team.A ? 7 : 6;
+            set.GamesB = winner == Team.B ? 7 : 6;
+        }
         else
-            set.GamesB++;
+        {
+            if (winner == Team.A)
+                set.GamesA++;
+            else
+                set.GamesB++;
+        }
 
         // Check if set is won
         var (setWon, setWinner) = MatchRules.IsSetWon(set);
@@ -236,12 +261,17 @@ public static class ScoringEngine
         // Start new set
         state.CurrentSetIndex++;
         state.Sets.Add(new SetState());
-        state.CurrentGame = new GameState();
+
+        // In Maxi mode, set 3 (index 2) is a super tiebreak
+        bool isMaxiSet = MatchRules.IsMaxiTiebreak(state);
+        state.CurrentGame = isMaxiSet
+            ? new GameState { IsTiebreak = true }
+            : new GameState();
 
         // Rotate serve for new set
         state.ServeState = ServeRotationService.RotateServe(
             state.ServeState, state.TeamA, state.TeamB,
-            isNewSet: true, isTiebreak: false);
+            isNewSet: true, isTiebreak: isMaxiSet);
 
         return state;
     }

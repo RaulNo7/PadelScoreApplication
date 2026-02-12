@@ -6,12 +6,12 @@ namespace PadelScore.Tests.Engine;
 
 public class ScoringEngineTests
 {
-    private static MatchState CreateTestMatch(DeuceMode mode = DeuceMode.Advantage)
+    private static MatchState CreateTestMatch(DeuceMode mode = DeuceMode.Advantage, MatchFormat format = MatchFormat.ThreeSets)
     {
         return ScoringEngine.CreateMatch(
             new PlayerInfo("Carlos"), new PlayerInfo("Maria"),
             new PlayerInfo("Juan"), new PlayerInfo("Pedro"),
-            new MatchSettings { DeuceMode = mode, SetsToWin = 2 },
+            new MatchSettings { DeuceMode = mode, SetsToWin = 2, MatchFormat = format },
             Team.A, new PlayerInfo("Carlos"));
     }
 
@@ -332,5 +332,187 @@ public class ScoringEngineTests
         state.Status.Should().Be(MatchStatus.Completed);
         state.Winner.Should().Be(Team.A);
         state.Sets.Count.Should().Be(3);
+    }
+
+    // Test 21: Tiebreak scores are persisted in SetState
+    [Fact]
+    public void TiebreakScores_PersistedInSetState()
+    {
+        var state = CreateTestMatch();
+        // Get to 6-6 in set 1
+        state = WinGames(state, Team.A, 5);
+        state = WinGames(state, Team.B, 5);
+        state = WinGame(state, Team.A); // 6-5
+        state = WinGame(state, Team.B); // 6-6 → tiebreak
+
+        // Win tiebreak 7-3 (score B's points first so A doesn't win early)
+        state = ScorePoints(state, Team.B, 3);
+        state = ScorePoints(state, Team.A, 7);
+
+        // Tiebreak won → set won → set should have tiebreak scores
+        state.Sets[0].Winner.Should().Be(Team.A);
+        state.Sets[0].GamesA.Should().Be(7);
+        state.Sets[0].GamesB.Should().Be(6);
+        state.Sets[0].TiebreakPointsA.Should().Be(7);
+        state.Sets[0].TiebreakPointsB.Should().Be(3);
+    }
+
+    // Test 22: Maxi tiebreak - set 3 starts as tiebreak
+    [Fact]
+    public void MaxiTiebreak_Set3StartsAsTiebreak()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+
+        // Set 1: A wins 6-0
+        state = WinGames(state, Team.A, 6);
+        // Set 2: B wins 6-0
+        state = WinGames(state, Team.B, 6);
+
+        // Set 3 should start as a tiebreak
+        state.CurrentSetIndex.Should().Be(2);
+        state.CurrentGame.IsTiebreak.Should().BeTrue();
+    }
+
+    // Test 23: Maxi tiebreak - does not win at 7
+    [Fact]
+    public void MaxiTiebreak_DoesNotWinAtSeven()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+        state = WinGames(state, Team.A, 6);
+        state = WinGames(state, Team.B, 6);
+
+        // Score 7-0 in maxi tiebreak
+        state = ScorePoints(state, Team.A, 7);
+
+        // Should NOT be won yet (target is 10)
+        state.Sets[2].Winner.Should().BeNull();
+        state.Status.Should().Be(MatchStatus.InProgress);
+    }
+
+    // Test 24: Maxi tiebreak - wins at 10
+    [Fact]
+    public void MaxiTiebreak_WinsAtTen()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+        state = WinGames(state, Team.A, 6);
+        state = WinGames(state, Team.B, 6);
+
+        // Score 10-5 in maxi tiebreak (score B's points first so A doesn't win early)
+        state = ScorePoints(state, Team.B, 5);
+        state = ScorePoints(state, Team.A, 10);
+
+        // Match should be completed
+        state.Status.Should().Be(MatchStatus.Completed);
+        state.Winner.Should().Be(Team.A);
+        // Set 3 should show as 7-6
+        state.Sets[2].GamesA.Should().Be(7);
+        state.Sets[2].GamesB.Should().Be(6);
+        state.Sets[2].TiebreakPointsA.Should().Be(10);
+        state.Sets[2].TiebreakPointsB.Should().Be(5);
+    }
+
+    // Test 25: Maxi tiebreak - must win by 2
+    [Fact]
+    public void MaxiTiebreak_MustWinByTwo()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+        state = WinGames(state, Team.A, 6);
+        state = WinGames(state, Team.B, 6);
+
+        // Score 9-9
+        state = ScorePoints(state, Team.A, 9);
+        state = ScorePoints(state, Team.B, 9);
+
+        state.Status.Should().Be(MatchStatus.InProgress);
+
+        // 10-9 → still not won
+        state = ScoringEngine.ScorePoint(state, Team.A);
+        state.Status.Should().Be(MatchStatus.InProgress);
+
+        // 10-10 → still going
+        state = ScoringEngine.ScorePoint(state, Team.B);
+        state.Status.Should().Be(MatchStatus.InProgress);
+
+        // 11-10 → still not won
+        state = ScoringEngine.ScorePoint(state, Team.A);
+        state.Status.Should().Be(MatchStatus.InProgress);
+
+        // 12-10 → won!
+        state = ScoringEngine.ScorePoint(state, Team.A);
+        state.Status.Should().Be(MatchStatus.Completed);
+        state.Winner.Should().Be(Team.A);
+    }
+
+    // Test 26: Maxi mode sets 1 and 2 are normal
+    [Fact]
+    public void MaxiMode_SetsOneAndTwo_AreNormal()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+
+        // Set 1 plays normally with regular tiebreak at 6-6
+        state = WinGames(state, Team.A, 5);
+        state = WinGames(state, Team.B, 5);
+        state = WinGame(state, Team.A); // 6-5
+        state = WinGame(state, Team.B); // 6-6 → normal tiebreak
+
+        state.CurrentGame.IsTiebreak.Should().BeTrue();
+
+        // Normal tiebreak wins at 7
+        state = ScorePoints(state, Team.A, 7);
+
+        state.Sets[0].Winner.Should().Be(Team.A);
+        state.Sets[0].GamesA.Should().Be(7);
+        state.Sets[0].GamesB.Should().Be(6);
+    }
+
+    // Test 27: FormatMatchSummary includes tiebreak scores
+    [Fact]
+    public void FormatMatchSummary_IncludesTiebreakScores()
+    {
+        var state = CreateTestMatch();
+        // Set 1: tiebreak to 7-6(7-3)
+        state = WinGames(state, Team.A, 5);
+        state = WinGames(state, Team.B, 5);
+        state = WinGame(state, Team.A);
+        state = WinGame(state, Team.B); // 6-6 → tiebreak
+        state = ScorePoints(state, Team.B, 3);
+        state = ScorePoints(state, Team.A, 7);
+
+        var summary = ScoringEngine.FormatMatchSummary(state);
+        summary.Should().Contain("7-6(7-3)");
+    }
+
+    // Test 28: Undo works in maxi tiebreak
+    [Fact]
+    public void MaxiTiebreak_Undo_WorksCorrectly()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+        state = WinGames(state, Team.A, 6);
+        state = WinGames(state, Team.B, 6);
+
+        // Score some maxi tiebreak points
+        state = ScorePoints(state, Team.A, 5);
+        state = ScorePoints(state, Team.B, 3);
+
+        // Undo
+        state = ScoringEngine.UndoLastPoint(state);
+
+        state.CurrentGame.TiebreakPointsA.Should().Be(5);
+        state.CurrentGame.TiebreakPointsB.Should().Be(2);
+    }
+
+    // Test 29: Match point detection in maxi tiebreak
+    [Fact]
+    public void MaxiTiebreak_MatchPoint_Detected()
+    {
+        var state = CreateTestMatch(format: MatchFormat.Maxi);
+        state = WinGames(state, Team.A, 6);
+        state = WinGames(state, Team.B, 6);
+
+        // Score 9-5 in maxi tiebreak → A is at match point
+        state = ScorePoints(state, Team.A, 9);
+        state = ScorePoints(state, Team.B, 5);
+
+        MatchRules.IsMatchPoint(state).Should().BeTrue();
     }
 }

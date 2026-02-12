@@ -19,6 +19,15 @@
             <Entry Placeholder="Player 3" Text="{Binding TeamBPlayer1Name}" />
             <Entry Placeholder="Player 4" Text="{Binding TeamBPlayer2Name}" />
 
+            <!-- Match Format -->
+            <Label Text="Match Format" FontSize="18" FontAttributes="Bold" Margin="0,10,0,0" />
+            <HorizontalStackLayout Spacing="8">
+                <RadioButton x:Name="FormatThreeSets" Content="3 Sets" GroupName="MatchFormat"
+                             CheckedChanged="OnMatchFormatChanged" />
+                <RadioButton x:Name="FormatMaxi" Content="Maxi" GroupName="MatchFormat"
+                             CheckedChanged="OnMatchFormatChanged" />
+            </HorizontalStackLayout>
+
             <!-- Deuce Mode -->
             <Label Text="Deuce Mode" FontSize="18" FontAttributes="Bold" Margin="0,10,0,0" />
             <HorizontalStackLayout Spacing="8">

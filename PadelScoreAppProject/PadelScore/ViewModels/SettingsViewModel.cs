@@ -14,13 +14,13 @@ public partial class SettingsViewModel : ObservableObject
     private DeuceMode _defaultDeuceMode;
 
     [ObservableProperty]
+    private MatchFormat _defaultMatchFormat;
+
+    [ObservableProperty]
     private string _theme = "System";
 
     [ObservableProperty]
     private bool _hapticFeedbackEnabled;
-
-    [ObservableProperty]
-    private bool _confirmUndoOnCriticalPoints;
 
     public SettingsViewModel(PreferencesService preferences)
     {
@@ -31,23 +31,26 @@ public partial class SettingsViewModel : ObservableObject
     private void LoadSettings()
     {
         DefaultDeuceMode = _preferences.DefaultDeuceMode;
+        DefaultMatchFormat = _preferences.DefaultMatchFormat;
         Theme = _preferences.Theme;
         HapticFeedbackEnabled = _preferences.HapticFeedbackEnabled;
-        ConfirmUndoOnCriticalPoints = _preferences.ConfirmUndoOnCriticalPoints;
     }
 
     [RelayCommand]
     private async Task SaveSettings()
     {
         _preferences.DefaultDeuceMode = DefaultDeuceMode;
+        _preferences.DefaultMatchFormat = DefaultMatchFormat;
         _preferences.Theme = Theme;
         _preferences.HapticFeedbackEnabled = HapticFeedbackEnabled;
-        _preferences.ConfirmUndoOnCriticalPoints = ConfirmUndoOnCriticalPoints;
         await Shell.Current.DisplayAlert("Settings", "Settings saved successfully!", "OK");
     }
 
     partial void OnDefaultDeuceModeChanged(DeuceMode value) =>
         _preferences.DefaultDeuceMode = value;
+
+    partial void OnDefaultMatchFormatChanged(MatchFormat value) =>
+        _preferences.DefaultMatchFormat = value;
 
     partial void OnThemeChanged(string value)
     {
@@ -68,8 +71,5 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnHapticFeedbackEnabledChanged(bool value) =>
         _preferences.HapticFeedbackEnabled = value;
-
-    partial void OnConfirmUndoOnCriticalPointsChanged(bool value) =>
-        _preferences.ConfirmUndoOnCriticalPoints = value;
 }
 #endif

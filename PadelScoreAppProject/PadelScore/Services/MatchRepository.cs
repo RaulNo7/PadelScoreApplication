@@ -48,7 +48,13 @@ public class MatchRepository
         var setScores = string.Join(", ",
             state.Sets
                 .Where(s => s.Winner != null || s.GamesA > 0 || s.GamesB > 0)
-                .Select(s => $"{s.GamesA}-{s.GamesB}"));
+                .Select(s =>
+                {
+                    var score = $"{s.GamesA}-{s.GamesB}";
+                    if (s.TiebreakPointsA.HasValue)
+                        score += $"({s.TiebreakPointsA}-{s.TiebreakPointsB})";
+                    return score;
+                }));
 
         return new MatchRecord
         {

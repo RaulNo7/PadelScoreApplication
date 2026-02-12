@@ -22,6 +22,8 @@ public partial class ScoreboardPage : ContentPage
 
     private async void OnServeIndicatorTapped(object? sender, TappedEventArgs e)
     {
+        if (_vm.IsUndoOnlyMode) return;
+
         var players = new List<PlayerInfo>
         {
             _vm.MatchState.TeamA.Player1,
@@ -42,6 +44,8 @@ public partial class ScoreboardPage : ContentPage
 
     private async void OnBackToHome(object? sender, EventArgs e)
     {
+        _vm.ClearActiveMatch();
+        await Shell.Current.Navigation.PopToRootAsync(false);
         await Shell.Current.GoToAsync("//main/setup");
     }
 }

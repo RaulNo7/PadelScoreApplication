@@ -6,9 +6,9 @@ namespace PadelScore.Services;
 public class PreferencesService
 {
     private const string DefaultDeuceModeKey = "default_deuce_mode";
+    private const string DefaultMatchFormatKey = "default_match_format";
     private const string ThemeKey = "theme";
     private const string HapticFeedbackKey = "haptic_feedback";
-    private const string ConfirmUndoKey = "confirm_undo_critical";
 
     public DeuceMode DefaultDeuceMode
     {
@@ -18,6 +18,16 @@ public class PreferencesService
             return Enum.TryParse<DeuceMode>(value, out var mode) ? mode : DeuceMode.Advantage;
         }
         set => Preferences.Default.Set(DefaultDeuceModeKey, value.ToString());
+    }
+
+    public MatchFormat DefaultMatchFormat
+    {
+        get
+        {
+            var value = Preferences.Default.Get(DefaultMatchFormatKey, nameof(MatchFormat.ThreeSets));
+            return Enum.TryParse<MatchFormat>(value, out var format) ? format : MatchFormat.ThreeSets;
+        }
+        set => Preferences.Default.Set(DefaultMatchFormatKey, value.ToString());
     }
 
     public string Theme
@@ -32,10 +42,5 @@ public class PreferencesService
         set => Preferences.Default.Set(HapticFeedbackKey, value);
     }
 
-    public bool ConfirmUndoOnCriticalPoints
-    {
-        get => Preferences.Default.Get(ConfirmUndoKey, true);
-        set => Preferences.Default.Set(ConfirmUndoKey, value);
-    }
 }
 #endif

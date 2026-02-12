@@ -9,6 +9,17 @@
     <ScrollView Padding="20">
         <VerticalStackLayout Spacing="20">
 
+            <!-- Default Match Format -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Default Match Format" FontSize="18" FontAttributes="Bold" />
+                <HorizontalStackLayout Spacing="8">
+                    <RadioButton x:Name="FormatThreeSets" Content="3 Sets" GroupName="DefaultMatchFormat"
+                                 CheckedChanged="OnDefaultMatchFormatChanged" />
+                    <RadioButton x:Name="FormatMaxi" Content="Maxi" GroupName="DefaultMatchFormat"
+                                 CheckedChanged="OnDefaultMatchFormatChanged" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+
             <!-- Default Deuce Mode -->
             <VerticalStackLayout Spacing="8">
                 <Label Text="Default Deuce Mode" FontSize="18" FontAttributes="Bold" />
@@ -43,12 +54,6 @@
             <Grid ColumnDefinitions="*,Auto" Padding="0,8">
                 <Label Text="Haptic Feedback" FontSize="16" VerticalOptions="Center" />
                 <Switch Grid.Column="1" IsToggled="{Binding HapticFeedbackEnabled}" />
-            </Grid>
-
-            <!-- Confirm Undo -->
-            <Grid ColumnDefinitions="*,Auto" Padding="0,8">
-                <Label Text="Confirm Undo on Critical Points" FontSize="16" VerticalOptions="Center" />
-                <Switch Grid.Column="1" IsToggled="{Binding ConfirmUndoOnCriticalPoints}" />
             </Grid>
 
             <!-- Save Button -->

@@ -1,8 +1,8 @@
 # Padel Score App — Development Plan
 
-**Version 3.4 | February 2026**
+**Version 3.7 | February 2026**
 **Platform:** iOS & Android | **Framework:** .NET MAUI | **Dev OS:** Windows
-**Reference:** Architecture Specification v3.4
+**Reference:** Architecture Specification v3.6
 
 ---
 
@@ -15,9 +15,11 @@ A cross-platform padel scoring app for **live courtside use**, built with .NET M
 - Real-time point, game, set, and match scoring with full padel rules
 - 4 named players (2 per team) with display throughout the app
 - 4 deuce modes: **Advantage**, **Golden Point**, **Killer Point**, **Star Point**
+- 2 match formats: **3 Sets** (normal) and **Maxi** (3rd set is super tiebreak to 10)
 - Serve tracking with auto-rotation and manual correction
 - Match history with SQLite persistence
 - Undo functionality with full point history
+- Per-set tiebreak score display with rich formatting
 
 ### Deuce Modes at a Glance
 
@@ -27,6 +29,13 @@ A cross-platform padel scoring app for **live courtside use**, built with .NET M
 | **Golden Point** | First point after deuce wins the game immediately. |
 | **Killer Point** | 1 deuce with advantage, then golden point on deuce #2. |
 | **Star Point** | 2 deuces with advantage, then golden point on deuce #3. |
+
+### Match Formats
+
+| Format | Behavior |
+|--------|----------|
+| **3 Sets** | Standard 3-set match. All sets play normal games with tiebreak at 6-6 (first to 7, win by 2). |
+| **Maxi** | Sets 1-2 are normal. Set 3 is a **super tiebreak to 10** (win by 2). Set 3 score displays as 7-6 with tiebreak score in parentheses. |
 
 ---
 
@@ -41,7 +50,7 @@ A cross-platform padel scoring app for **live courtside use**, built with .NET M
 | Storage | Preferences + SQLite (sqlite-net-pcl 1.9.172) | Offline-first. Preferences for settings, SQLite for history |
 | SQLite Native | SQLitePCLRaw.bundle_green 2.1.11 | Native SQLite bindings |
 | Navigation | MAUI Shell | Tabs + URI-based routing with ActiveMatchService for state transfer |
-| Testing | xUnit 2.9.3 + FluentAssertions 8.8.0 | 46 tests: scoring engine, deuce resolver, tiebreak, serve rotation |
+| Testing | xUnit 2.9.3 + FluentAssertions 8.8.0 | 59 tests: scoring engine, deuce resolver, tiebreak, serve rotation, maxi tiebreak |
 | Build (Android) | Visual Studio / `dotnet` CLI | Direct from Windows |
 | Build (iOS) | Pair-to-Mac / Hot Restart / Cloud CI | See iOS build strategy below |
 
@@ -90,14 +99,15 @@ PadelScoreAppProject/
 │   ├── Models/                         # Data types (NO framework dependencies)
 │   │   ├── MatchState.cs               # Root match state (includes OriginalServe tracking)
 │   │   ├── GameState.cs                # Current game (points, deuce count)
-│   │   ├── SetState.cs                 # Set score
+│   │   ├── SetState.cs                 # Set score + tiebreak scores per set
 │   │   ├── PlayerInfo.cs               # Player name + ID
 │   │   ├── TeamInfo.cs                 # 2 players + team display name
-│   │   ├── MatchSettings.cs            # Deuce mode, sets to win
+│   │   ├── MatchSettings.cs            # Deuce mode, sets to win, match format
 │   │   ├── ServeState.cs               # Who serves, rotation tracking
 │   │   ├── PointEvent.cs               # Scoring team + timestamp
 │   │   ├── MatchRecord.cs              # SQLite table model for match persistence
-│   │   └── Enums.cs                    # Team, DeuceMode, MatchStatus
+│   │   ├── SetDisplayItem.cs            # Per-set display (score + tiebreak) for UI
+│   │   └── Enums.cs                    # Team, DeuceMode, MatchStatus, MatchFormat
 │   ├── Engine/                         # Pure scoring logic (NO MAUI dependencies)
 │   │   ├── ScoringEngine.cs            # State machine core
 │   │   ├── MatchRules.cs               # Game/set/match win conditions
@@ -115,11 +125,11 @@ PadelScoreAppProject/
 │   └── Platforms/
 │       └── Android/
 │           └── AndroidManifest.xml    # VIBRATE, INTERNET, ACCESS_NETWORK_STATE permissions
-├── PadelScore.Tests/                   # xUnit test project (46 tests, all passing)
+├── PadelScore.Tests/                   # xUnit test project (59 tests, all passing)
 │   ├── Engine/
-│   │   ├── ScoringEngineTests.cs       # 20 tests: core point scoring + full match sim
+│   │   ├── ScoringEngineTests.cs       # 29 tests: core scoring + maxi tiebreak + tiebreak persistence
 │   │   ├── DeuceResolverTests.cs       # 9 tests: all 4 deuce modes
-│   │   ├── TiebreakTests.cs            # 5 tests: tiebreak scoring + serve switch timing
+│   │   ├── TiebreakTests.cs            # 9 tests: tiebreak scoring + maxi target + serve switch
 │   │   └── ServeRotationTests.cs       # 7 tests: serve tracking + override
 │   └── Integration/                    # Full match simulations (Phase 4)
 ├── PadelScore.slnx                     # .NET 10 solution file
@@ -136,6 +146,7 @@ PadelScoreAppProject/
 public enum Team { A, B }
 public enum DeuceMode { Advantage, GoldenPoint, KillerPoint, StarPoint }
 public enum MatchStatus { Setup, InProgress, Completed }
+public enum MatchFormat { ThreeSets, Maxi }
 ```
 
 ### 4.2 PlayerInfo
@@ -202,6 +213,7 @@ public enum MatchStatus { Setup, InProgress, Completed }
 |----------|------|---------|-------------|
 | `DeuceMode` | `DeuceMode` | `Advantage` | One of 4 deuce modes |
 | `SetsToWin` | `int` | `2` | Sets to win (standard padel) |
+| `MatchFormat` | `MatchFormat` | `ThreeSets` | 3 Sets or Maxi (super tiebreak in set 3) |
 
 ### 4.8 PointEvent
 
@@ -219,7 +231,7 @@ public enum MatchStatus { Setup, InProgress, Completed }
 | `TeamAPlayer2` | `string` | Team A player 2 name |
 | `TeamBPlayer1` | `string` | Team B player 1 name |
 | `TeamBPlayer2` | `string` | Team B player 2 name |
-| `SetScores` | `string` | Formatted set scores ("6-4, 3-6") |
+| `SetScores` | `string` | Formatted set scores with tiebreaks ("6-4, 7-6(7-3)") |
 | `DeuceMode` | `string` | Deuce mode name |
 | `Winner` | `string` | Winning team or empty |
 | `Status` | `string` | Match status |
@@ -240,7 +252,7 @@ ScorePoint(state, scoringTeam) → newState
 
  1. Push PointEvent to history stack
  2. Is it a tiebreak?
-    └ YES → Apply tiebreak scoring (first to 7, win by 2)
+    └ YES → Apply tiebreak scoring (first to 7 or 10 for maxi, win by 2)
     └ NO  → Proceed to step 3
  3. Apply point to current game:
     ├─ Score < 40 for both → increment points (0→15→30→40)
@@ -258,9 +270,9 @@ ScorePoint(state, scoringTeam) → newState
  5. Did scoring team win the set?
     ├─ NO, but 6-6 → Start tiebreak game
     ├─ NO → Start new game
-    └─ YES → Record set winner
+    └─ YES → Record set winner, save tiebreak scores to SetState
  6. Did scoring team win the match?
-    └ NO  → Start new set
+    └ NO  → Start new set (if Maxi & set 3: start super tiebreak to 10)
     └ YES → Status = Completed, record winner
 ```
 
@@ -280,7 +292,7 @@ static string GetServerDisplay(ServeState serve);     // "Serving: Carlos (Team 
 static DeuceResult ResolveDeucePoint(GameState game, Team scoringTeam, DeuceMode mode);
 
 // TiebreakRules.cs — Tiebreak-specific logic
-static (bool GameWon, Team? Winner, GameState UpdatedGame) ScoreTiebreakPoint(GameState game, Team scoringTeam);
+static (bool GameWon, Team? Winner, GameState UpdatedGame) ScoreTiebreakPoint(GameState game, Team scoringTeam, int targetPoints = 7);
 static bool ShouldSwitchServeInTiebreak(int totalTiebreakPoints);
 
 // ServeRotationService.cs — Serve tracking
@@ -294,6 +306,7 @@ static (bool Won, Team? Winner) IsGameWon(GameState game, DeuceMode deuceMode);
 static (bool Won, Team? Winner) IsSetWon(SetState set);
 static (bool Won, Team? Winner) IsMatchWon(MatchState state);
 static bool IsTiebreakNeeded(SetState set);
+static bool IsMaxiTiebreak(MatchState state);            // true when Maxi format, set index 2
 static bool IsMatchPoint(MatchState state);
 static bool IsSetPoint(MatchState state);
 static bool IsKillerPoint(GameState game, DeuceMode mode);   // true when DeuceCount >= 2
@@ -331,6 +344,7 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 | Team A — Player 2 Name | Text input, placeholder "Player 2" | Required. |
 | Team B — Player 1 Name | Text input, placeholder "Player 3" | Required. |
 | Team B — Player 2 Name | Text input, placeholder "Player 4" | Required. |
+| Match Format | 2-option radio buttons | "3 Sets" / "Maxi". Loads saved preference on appear. |
 | Deuce Mode Selector | 4-option radio buttons, 2 per row | Row 1: Advantage / Golden Point. Row 2: Killer Point / Star Point. Loads saved preference on appear. |
 | Who Serves First (Team) | Radio button (Team A / Team B) | Required. |
 | First Server (Player) | 2-option radio within selected team | Player 1 / Player 2. |
@@ -342,11 +356,11 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 
 | Element | Position | Behavior |
 |---------|----------|----------|
-| Team A Panel | Left (5* proportion) | Tap to score for Team A. Shows both player names. Blue (#E8F4FD). |
-| Team B Panel | Right (5* proportion) | Mirror of Team A. Red (#FDEDEC). |
+| Team A Panel | Left (5* proportion) | Tap to score for Team A. Shows both player names (serving player in **bold yellow #F1C40F**). Blue (#E8F4FD). |
+| Team B Panel | Right (5* proportion) | Mirror of Team A. Serving player in **bold yellow #F1C40F**. Red (#FDEDEC). |
 | Current Game Score | Center (8* proportion), 29pt | "15-30", "Deuce", "Ad A". Sized to prevent line wrapping. |
-| Set Scores Row | Above game score, 24pt, bold, green | Games per set via MatchSummaryConverter. |
-| Tiebreak Score | Between set & game score, 14pt, parentheses | "(3-2)" shown only during tiebreaks. Hidden otherwise. |
+| Set Scores | Above game score, BindableLayout, one line per set | Each set: "6-4" in 24pt bold green + "(7-3)" in 16pt light gray if tiebreak. |
+| Tiebreak Score | Between sets & game score, 14pt, parentheses | "(3-2)" shown only during active tiebreaks. Hidden otherwise. |
 | **Serve Indicator** | Full-width banner, always visible | Gold (#F1C40F) background, "Serving: Carlos (Team A)". Tappable for correction. |
 | Serve Correction | Action sheet on tap | Lists all 4 players. Override current server. |
 | Deuce Mode Badge | Top bar center | "ADV", "GP", "KP", or "SP". |
@@ -355,7 +369,7 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 | Match/Set Point Badge | Below game score | "MATCH POINT" / "SET POINT". |
 | Undo Button | Top-left | Reverts last point. |
 | End Match | Top-right | Force-end with navigation to history. |
-| Victory Overlay | Full-screen overlay | Shows winner names + match summary + "Back to Home" button. |
+| Victory Overlay | Full-screen overlay | Shows winner names + match summary + "Close" button (enters undo-only mode) + "Back to Home" button. |
 
 ### 6.4 Serve Indicator — Detailed Spec
 
@@ -381,17 +395,17 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 
 | Setting | Type | Default |
 |---------|------|---------|
+| Default Match Format | 2-option radio buttons ("3 Sets" / "Maxi"), loads saved state on appear | 3 Sets |
 | Default Deuce Mode | 4-option radio buttons (2 per row), loads saved state on appear | Advantage |
 | Theme | Light / Dark / System radio, loads saved state on appear, applies `UserAppTheme` immediately | System |
 | Haptic Feedback | Toggle switch (data-bound) | On |
-| Confirm Undo on Critical Points | Toggle switch (data-bound) | On |
 | **Save Settings** | Button | Explicit save with confirmation alert. Settings also auto-persist on each change. |
 
 ---
 
 ## 7. Test Plan
 
-### 7.1 Scoring Engine Tests (20 tests — all passing)
+### 7.1 Scoring Engine Tests (29 tests — all passing)
 
 | # | Test Case | Input | Expected |
 |---|-----------|-------|----------|
@@ -415,6 +429,15 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 | 18 | Undo basic point | Score, then undo | State reverts |
 | 19 | Undo across game boundary | Win game, then undo | Game reverts, set decrements |
 | 20 | Full 3-set match simulation | Complete match with deuces | All states correct |
+| 21 | Tiebreak scores persisted in SetState | Win tiebreak 7-3 | set.TiebreakPointsA=7, B=3 |
+| 22 | Maxi: set 3 starts as tiebreak | Win sets 1-2, enter set 3 | IsTiebreak=true |
+| 23 | Maxi: does not win at 7 | Score 7-0 in maxi TB | Set not won yet |
+| 24 | Maxi: wins at 10 | Score 10-5 in maxi TB | Match completed, set 7-6(10-5) |
+| 25 | Maxi: must win by 2 | Score 9-9, then +3/+1 | Win at 12-10 |
+| 26 | Maxi: sets 1-2 are normal | Normal tiebreak at 6-6 in set 1 | Normal TB at 7 |
+| 27 | FormatMatchSummary with tiebreaks | Tiebreak set | Contains "7-6(7-3)" |
+| 28 | Maxi tiebreak: undo | Score then undo | Points correct |
+| 29 | Maxi tiebreak: match point detection | Score 9-5 in maxi TB | IsMatchPoint=true |
 
 ### 7.2 Deuce Resolver Tests (9 tests — all passing)
 
@@ -430,7 +453,7 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 | 8 | Star Point: DeuceCount 2 → plays advantage | Continue |
 | 9 | Star Point: DeuceCount 3 → wins immediately | GameWon |
 
-### 7.3 Tiebreak Tests (5 tests — all passing)
+### 7.3 Tiebreak Tests (9 tests — all passing)
 
 | # | Test Case | Expected |
 |---|-----------|----------|
@@ -438,7 +461,11 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 | 2 | First to 7 with 2-point lead wins | GameWon = true |
 | 3 | 7-6 does not win | GameWon = false |
 | 4 | 8-6 wins | GameWon = true |
-| 5 | Serve switch timing (0,1,2,3,4,5 points) | Correct pattern: F,T,F,T,F,T |
+| 5 | Maxi target 10: does not win at 7 | GameWon = false |
+| 6 | Maxi target 10: wins at 10 | GameWon = true |
+| 7 | Maxi target 10: 10-9 does not win | GameWon = false |
+| 8 | Maxi target 10: 11-9 wins | GameWon = true |
+| 9 | Serve switch timing (0,1,2,3,4,5 points) | Correct pattern: F,T,F,T,F,T |
 
 ### 7.4 Serve Rotation Tests (7 tests — all passing)
 
@@ -562,6 +589,18 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 6. **Theme application:** `SettingsViewModel.ApplyTheme()` static method maps "Light"/"Dark"/"System" to `AppTheme` enum and applies to `Application.Current.UserAppTheme`. Called on theme change and on app startup via `App` constructor (injected `PreferencesService`).
 7. **App icon & branding:** Created custom padel racket SVG icon (white racket with perforated face + yellow ball on green #1B8A4E background). Renamed ApplicationTitle from "PadelScore" to "Padel Score". Updated icon and splash screen colors from purple (#512BD4) to green (#1B8A4E).
 
+**Victory Overlay Close Button (v3.6):**
+1. **Close button on victory overlay:** Added "Close" button (gray #95A5A6) above "Back to Home" on the victory overlay. Clicking Close hides the overlay and enters undo-only mode.
+2. **Undo-only mode:** When active, only the Undo button is functional. Team scoring panels are dimmed (40% opacity) and input-transparent via `DataTrigger`. End Match button is disabled via `IsEnabled="{Binding IsScoringEnabled}"`. Serve indicator taps are blocked in code-behind.
+3. **Undo reverts match:** Clicking Undo exits undo-only mode, replays history minus last point (reverting status to InProgress), and re-enables all controls for normal scoring.
+4. **Separate overlay visibility:** `IsVictoryOverlayVisible` controls overlay display (independent of `IsMatchCompleted`). Formula: `IsMatchCompleted && !IsUndoOnlyMode`. This prevents the overlay from reappearing after undo while match is still in the undo flow.
+5. **Bold yellow serving player name:** Added `IsTeamAPlayer1Serving`, `IsTeamAPlayer2Serving`, `IsTeamBPlayer1Serving`, `IsTeamBPlayer2Serving` boolean properties to `ScoreboardViewModel`, updated in `UpdateDisplayProperties()` by comparing `ServeState.ServingPlayer.Id`. In XAML, player name labels use `DataTrigger` to set `FontAttributes="Bold"` and `TextColor="#F1C40F"` (gold, matching the serve indicator banner) when their corresponding property is true.
+6. **Removed "Confirm Undo on Critical Points" setting:** Removed from `SettingsPage.xaml`, `SettingsViewModel`, and `PreferencesService`. This feature was never implemented in the engine and is no longer planned.
+
+**Tab Navigation Cleanup (v3.7):**
+1. **Tab switch clears pushed pages:** Added `Navigated` event handler in `AppShell.xaml.cs` that detects tab switches (`ShellSectionChanged` or `ShellContentChanged`). When a tab switch occurs and the navigation stack has pushed pages (e.g., the match scoreboard), it clears `ActiveMatchService.CurrentMatch` and calls `PopToRootAsync(false)` to remove the pushed page. This prevents the scoreboard (with or without victory overlay) from persisting when the user switches to another tab.
+2. **Match already auto-saved:** Since matches are saved to SQLite on every point scored via `_repository.SaveMatchAsync()`, no additional save is needed when the tab switch clears the scoreboard. The match remains in history.
+
 **Exit Criteria:** All 4 screens functional. Can play a full match from setup through scoring to history. Serve indicator works with manual override. App tested on physical Android device. ✅
 
 ---
@@ -574,7 +613,6 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 - [ ] Serve indicator always fixed/visible (never scrolled off-screen)
 - [ ] Killer Point red pulsing badge animation
 - [ ] Star Point purple pulsing badge animation
-- [ ] Undo confirmation dialog on match/set-winning points
 - [ ] Replace deprecated `Frame` with `Border` in ScoreboardPage XAML
 - [ ] Extract reusable custom Controls (ScorePanel, ServeIndicator, DeuceModeBadge, PlayerNameDisplay)
 - [ ] End-to-end test: complete 3-set match with all 4 deuce modes
@@ -654,7 +692,7 @@ dotnet test PadelScore.Tests/PadelScore.Tests.csproj
 |------|--------|
 | 1 | Open app → New Match screen (Tab 1) |
 | 2 | Enter 4 player names: Team A ("Carlos", "Maria"), Team B ("Juan", "Pedro") |
-| 3 | Select deuce mode (Advantage / Golden Point / Killer Point / Star Point) |
+| 3 | Select match format (3 Sets / Maxi) and deuce mode |
 | 4 | Select serving team, then first server within that team |
 | 5 | Tap "Start Match" → Scoreboard opens (pushed via Shell navigation) |
 | 6 | Scoreboard: 0-0, serve indicator "Serving: Carlos (Team A)" |
@@ -663,8 +701,9 @@ dotnet test PadelScore.Tests/PadelScore.Tests.csproj
 | 9 | Engine updates point → game → set → match. Serve auto-rotates each game. |
 | 10 | At deuce: Killer Point badge (red) at DeuceCount 2, Star Point badge (purple) at DeuceCount 3 |
 | 11 | Tap Undo to revert mistakes (confirmation on critical points — Phase 4) |
-| 12 | Tiebreak at 6-6: serve rotates every 2 points |
+| 12 | Tiebreak at 6-6: serve rotates every 2 points. Maxi: set 3 is super tiebreak to 10. |
 | 13 | Team wins 2 sets → victory overlay with all player names + match summary |
+| 13a | Tap "Close" on overlay → overlay hides, only Undo enabled (undo-only mode). Tap Undo → match reverts to InProgress, normal play resumes. |
 | 14 | Match auto-saves to history. Tap "Back to Home" to return. |
 
 ---
@@ -702,6 +741,16 @@ dotnet test PadelScore.Tests/PadelScore.Tests.csproj
 
 9. **Settings flow: preferences → radio buttons.** MAUI radio buttons with `GroupName` don't support clean two-way data binding. Settings and setup pages use named radio buttons (e.g., `DeuceAdvantage`, `DeuceGoldenPoint`) with manual state loading in `OnAppearing`. Theme changes apply immediately via a static `ApplyTheme()` method that maps string values to `AppTheme` enum, called both on change and on app startup.
 
+10. **Maxi tiebreak as engine-level feature.** The `MatchFormat.Maxi` setting makes set 3 (index 2) start directly as a tiebreak game with target 10 instead of 7. The `IsMaxiTiebreak(state)` helper centralizes the check in `MatchRules` and is used by both `ScoringEngine` (for scoring) and `MatchRules` (for set/match point detection). When the maxi tiebreak is won, games are set to 7-6 for display consistency with standard set notation.
+
+11. **Tiebreak score persistence.** `SetState` stores `TiebreakPointsA?` and `TiebreakPointsB?` (nullable). When a tiebreak game is won, the scores are copied from `GameState` to `SetState` before the game is reset. This enables displaying "(7-3)" next to "7-6" in both the scoreboard (via `SetDisplayItem` + `BindableLayout`) and history (via `FormatMatchSummary`).
+
+12. **History navigation fix.** The `OnBackToHome` handler pops the navigation stack to root before navigating to `//main/setup`, preventing stale match pages from lingering on a tab's stack. `ActiveMatchService.CurrentMatch` is also cleared.
+
+13. **Tab navigation cleanup on tab switch.** `AppShell` subscribes to the `Navigated` event and checks for `ShellSectionChanged` or `ShellContentChanged` navigation sources. When detected, if the current navigation stack has pushed pages (`NavigationStack.Count > 1`), it clears `ActiveMatchService.CurrentMatch` and pops to root. This ensures that switching tabs (e.g., from scoreboard to "New Match") always shows the tab's root page, not a stale scoreboard with a victory overlay. The match is already persisted in SQLite from auto-save on every point.
+
+14. **Victory overlay Close + undo-only mode.** The victory overlay has a "Close" button that hides the overlay and enters "undo-only mode." In this mode, only the Undo button is functional — team scoring panels are dimmed (40% opacity) and input-transparent, the End Match button is disabled, and the serve indicator ignores taps. This allows the user to correct a wrongly entered last point. When Undo is clicked, the engine replays history minus the last event, reverting the match to InProgress, and all controls re-enable for normal play. Implemented via `IsVictoryOverlayVisible` (separate from `IsMatchCompleted`) and `IsUndoOnlyMode` properties with `IsScoringEnabled` computed property and XAML `DataTrigger` bindings.
+
 ---
 
-*Architecture Spec v3.4 — February 2026*
+*Architecture Spec v3.7 — February 2026*
