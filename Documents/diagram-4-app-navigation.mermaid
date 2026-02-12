@@ -1,0 +1,21 @@
+---
+title: App Navigation and User Flow
+---
+flowchart LR
+    subgraph Tabs["Tab Navigation"]
+        HOME["New Match Setup\n4 player names\n4 deuce modes"]
+        HIST["Match History"]
+        SETT["Settings"]
+    end
+
+    HOME -->|"Enter names\nSelect deuce mode\nSelect server\nStart Match"| SCORE["Live Scoreboard\nPlayer names on panels\nServe indicator banner\nDeuce mode badge\nKiller/Star Point alerts"]
+    SCORE -->|Tap serve banner| SERVE_FIX["Serve Correction\nBottom Sheet\nAll 4 players listed"]
+    SERVE_FIX -->|Select player| SCORE
+    SCORE -->|Match Ends| RESULT["Victory Overlay\nwith all player names"]
+    RESULT -->|Auto-save| HIST
+    RESULT -->|Done| HOME
+
+    style SCORE fill:#1A5276,color:#fff
+    style RESULT fill:#27AE60,color:#fff
+    style HOME fill:#E67E22,color:#fff
+    style SERVE_FIX fill:#D4AC0D,color:#fff

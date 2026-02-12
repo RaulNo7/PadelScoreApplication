@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PadelScore.ViewModels"
+             x:Class="PadelScore.Views.ScoreboardPage"
+             x:DataType="vm:ScoreboardViewModel"
+             Title="Scoreboard"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*">
+
+        <!-- Top Bar: Undo + End Match -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Padding="10,5" BackgroundColor="{StaticResource Primary}">
+            <Button Grid.Column="0" Text="↩ Undo" Command="{Binding UndoCommand}"
+                    BackgroundColor="Transparent" TextColor="White" FontSize="14" />
+            <Label Grid.Column="1" Text="{Binding DeuceModeLabel}" HorizontalOptions="Center"
+                   VerticalOptions="Center" TextColor="White" FontAttributes="Bold" FontSize="16" />
+            <Button Grid.Column="2" Text="End ▪" Command="{Binding EndMatchCommand}"
+                    BackgroundColor="Transparent" TextColor="White" FontSize="14" />
+        </Grid>
+
+        <!-- Serve Indicator Banner -->
+        <Grid Grid.Row="1" BackgroundColor="#F1C40F" Padding="12,8" HeightRequest="50">
+            <Label Text="{Binding ServerDisplay}" HorizontalOptions="Center"
+                   VerticalOptions="Center" FontSize="18" FontAttributes="Bold"
+                   TextColor="#333333" />
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnServeIndicatorTapped" />
+            </Grid.GestureRecognizers>
+        </Grid>
+
+        <!-- Main Scoring Area -->
+        <Grid Grid.Row="2" ColumnDefinitions="5*,8*,5*">
+
+            <!-- Team A Panel (Left) -->
+            <Grid Grid.Column="0" BackgroundColor="#E8F4FD" Padding="10">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ScoreTeamACommand}" />
+                </Grid.GestureRecognizers>
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="8">
+                    <Label Text="{Binding MatchState.TeamA.Player1.Name}" FontSize="16"
+                           HorizontalOptions="Center" TextColor="#2C3E50" />
+                    <Label Text="{Binding MatchState.TeamA.Player2.Name}" FontSize="16"
+                           HorizontalOptions="Center" TextColor="#2C3E50" />
+                    <BoxView HeightRequest="1" Color="#BDC3C7" Margin="0,4" />
+                    <Label Text="TEAM A" FontSize="12" HorizontalOptions="Center"
+                           TextColor="#7F8C8D" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Center Score Display -->
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="8"
+                                 Padding="8,0">
+                <!-- Set Scores -->
+                <Label Text="{Binding MatchState, Converter={StaticResource MatchSummaryConverter}}"
+                       FontSize="24" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#27AE60" />
+
+                <!-- Tiebreak Score -->
+                <Label Text="{Binding TiebreakScore}" IsVisible="{Binding IsTiebreak}"
+                       FontSize="14" HorizontalOptions="Center" TextColor="#7F8C8D" />
+
+                <!-- Game Score (largest) -->
+                <Label Text="{Binding GameScore}" FontSize="29" FontAttributes="Bold"
+                       HorizontalOptions="Center" TextColor="#2C3E50" />
+
+                <!-- Match/Set Point Badge -->
+                <Label Text="MATCH POINT" IsVisible="{Binding IsMatchPoint}"
+                       FontSize="14" FontAttributes="Bold" TextColor="#E74C3C"
+                       HorizontalOptions="Center" />
+                <Label Text="SET POINT" IsVisible="{Binding IsSetPoint}"
+                       FontSize="14" FontAttributes="Bold" TextColor="#E67E22"
+                       HorizontalOptions="Center" />
+
+                <!-- Killer/Star Point Alert -->
+                <Frame IsVisible="{Binding IsKillerPoint}" BackgroundColor="#E74C3C"
+                       CornerRadius="8" Padding="8,4" HasShadow="False"
+                       HorizontalOptions="Center">
+                    <Label Text="KILLER POINT" TextColor="White" FontAttributes="Bold" FontSize="14" />
+                </Frame>
+                <Frame IsVisible="{Binding IsStarPoint}" BackgroundColor="#8E44AD"
+                       CornerRadius="8" Padding="8,4" HasShadow="False"
+                       HorizontalOptions="Center">
+                    <Label Text="STAR POINT" TextColor="White" FontAttributes="Bold" FontSize="14" />
+                </Frame>
+            </VerticalStackLayout>
+
+            <!-- Team B Panel (Right) -->
+            <Grid Grid.Column="2" BackgroundColor="#FDEDEC" Padding="10">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ScoreTeamBCommand}" />
+                </Grid.GestureRecognizers>
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="8">
+                    <Label Text="{Binding MatchState.TeamB.Player1.Name}" FontSize="16"
+                           HorizontalOptions="Center" TextColor="#2C3E50" />
+                    <Label Text="{Binding MatchState.TeamB.Player2.Name}" FontSize="16"
+                           HorizontalOptions="Center" TextColor="#2C3E50" />
+                    <BoxView HeightRequest="1" Color="#BDC3C7" Margin="0,4" />
+                    <Label Text="TEAM B" FontSize="12" HorizontalOptions="Center"
+                           TextColor="#7F8C8D" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Grid>
+        </Grid>
+
+        <!-- Victory Overlay -->
+        <Grid Grid.RowSpan="4" IsVisible="{Binding IsMatchCompleted}"
+              BackgroundColor="#CC000000" Padding="40">
+            <Frame BackgroundColor="White" CornerRadius="20" Padding="30"
+                   VerticalOptions="Center" HorizontalOptions="Center" HasShadow="True">
+                <VerticalStackLayout Spacing="16" HorizontalOptions="Center">
+                    <Label Text="🏆" FontSize="60" HorizontalOptions="Center" />
+                    <Label Text="{Binding WinnerDisplay}" FontSize="28" FontAttributes="Bold"
+                           HorizontalOptions="Center" TextColor="{StaticResource Primary}" />
+                    <Label Text="{Binding MatchState, Converter={StaticResource MatchSummaryConverter}}"
+                           FontSize="18" HorizontalOptions="Center" TextColor="#7F8C8D" />
+                    <Button Text="Back to Home" Clicked="OnBackToHome"
+                            BackgroundColor="{StaticResource Primary}" TextColor="White"
+                            FontSize="16" HeightRequest="50" />
+                </VerticalStackLayout>
+            </Frame>
+        </Grid>
+
+    </Grid>
+</ContentPage>

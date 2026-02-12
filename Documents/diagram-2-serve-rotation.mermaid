@@ -1,0 +1,21 @@
+---
+title: Serve Rotation Flow
+---
+flowchart TD
+    START["Match Start\nUser selects Team and Player"] --> G1["Game 1\nCarlos serves - Team A"]
+    G1 -->|Game ends| G2["Game 2\nJuan serves - Team B\nauto-rotate to other team"]
+    G2 -->|Game ends| G3["Game 3\nMaria serves - Team A\nalternates within Team A"]
+    G3 -->|Game ends| G4["Game 4\nPedro serves - Team B\nalternates within Team B"]
+    G4 -->|Game ends| G5["Game 5\nCarlos serves - Team A\ncycle restarts"]
+
+    G1 -.->|"Scorer taps\nServe Indicator"| OVERRIDE["Manual Override\nSelect any of 4 players"]
+    OVERRIDE --> RESUME["Override active\nfor current game only"]
+    RESUME -->|Game ends| AUTO["Auto-rotation\nresumes normally"]
+
+    G5 -->|Score reaches 6-6| TB["TIEBREAK\nNext-in-rotation serves 1st point"]
+    TB --> TB2["Then every 2 points\nserve alternates between teams"]
+
+    style START fill:#1A5276,color:#fff
+    style OVERRIDE fill:#D4AC0D,color:#fff
+    style TB fill:#8E44AD,color:#fff
+    style AUTO fill:#27AE60,color:#fff

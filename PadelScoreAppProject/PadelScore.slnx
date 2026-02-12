@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PadelScore.Tests/PadelScore.Tests.csproj" />
+  <Project Path="PadelScore/PadelScore.csproj" />
+</Solution>

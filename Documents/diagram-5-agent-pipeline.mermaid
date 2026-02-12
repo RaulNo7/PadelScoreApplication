@@ -1,0 +1,34 @@
+---
+title: Agent Pipeline - Architecture to Development
+---
+flowchart TD
+    subgraph Agent1["Agent 1 - Architecture"]
+        A1["Define Padel Rules\nAdvantage + Golden +\nKiller + Star Point"]
+        A2["Design Data Model\nPlayers and ServeState"]
+        A3["Specify State Machine\n4 deuce modes"]
+        A4["Design UI Screens\nServe Indicator\nKiller/Star alerts"]
+        A5["Write Test Cases\nEngine + Serve + Deuce"]
+        A6["Architecture\nDocument v3.0"]
+
+        A1 --> A2 --> A3 --> A4 --> A5 --> A6
+    end
+
+    A6 -->|Handoff| B1
+
+    subgraph Agent2["Agent 2 - Developer - .NET MAUI"]
+        B1["Phase 1\nMAUI Project + Models"]
+        B2["Phase 2\nScoring Engine +\nServe Rotation +\nDeuce Resolver x4"]
+        B3["Phase 3\nUI Pages +\nServe Indicator"]
+        B4["Phase 4\nPolish +\nLive-Game UX"]
+        B5["Phase 5\nBuild Android\n+ Cloud iOS"]
+
+        B1 --> B2
+        B2 --> B2T{"All tests\npass?"}
+        B2T -->|No| B2
+        B2T -->|Yes| B3 --> B4 --> B5
+    end
+
+    style A6 fill:#E67E22,color:#fff
+    style B2T fill:#27AE60,color:#fff
+    style Agent1 fill:#EBF5FB,stroke:#1A5276
+    style Agent2 fill:#EAFAF1,stroke:#27AE60

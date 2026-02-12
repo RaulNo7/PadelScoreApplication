@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PadelScore.ViewModels"
+             x:Class="PadelScore.Views.MatchSetupPage"
+             x:DataType="vm:MatchSetupViewModel"
+             Title="New Match">
+
+    <ScrollView Padding="20">
+        <VerticalStackLayout Spacing="16">
+
+            <!-- Team A -->
+            <Label Text="Team A" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+            <Entry Placeholder="Player 1" Text="{Binding TeamAPlayer1Name}" />
+            <Entry Placeholder="Player 2" Text="{Binding TeamAPlayer2Name}" />
+
+            <!-- Team B -->
+            <Label Text="Team B" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Primary}" Margin="0,10,0,0" />
+            <Entry Placeholder="Player 3" Text="{Binding TeamBPlayer1Name}" />
+            <Entry Placeholder="Player 4" Text="{Binding TeamBPlayer2Name}" />
+
+            <!-- Deuce Mode -->
+            <Label Text="Deuce Mode" FontSize="18" FontAttributes="Bold" Margin="0,10,0,0" />
+            <HorizontalStackLayout Spacing="8">
+                <RadioButton x:Name="DeuceAdvantage" Content="Advantage" GroupName="DeuceMode"
+                             CheckedChanged="OnDeuceModeChanged" />
+                <RadioButton x:Name="DeuceGoldenPoint" Content="Golden Point" GroupName="DeuceMode"
+                             CheckedChanged="OnDeuceModeChanged" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="8" Margin="0,-8,0,0">
+                <RadioButton x:Name="DeuceKillerPoint" Content="Killer Point" GroupName="DeuceMode"
+                             CheckedChanged="OnDeuceModeChanged" />
+                <RadioButton x:Name="DeuceStarPoint" Content="Star Point" GroupName="DeuceMode"
+                             CheckedChanged="OnDeuceModeChanged" />
+            </HorizontalStackLayout>
+
+            <!-- Who Serves First -->
+            <Label Text="Who Serves First?" FontSize="18" FontAttributes="Bold" Margin="0,10,0,0" />
+            <HorizontalStackLayout Spacing="8">
+                <RadioButton Content="Team A" GroupName="ServingTeam" IsChecked="True"
+                             CheckedChanged="OnServingTeamChanged" />
+                <RadioButton Content="Team B" GroupName="ServingTeam"
+                             CheckedChanged="OnServingTeamChanged" />
+            </HorizontalStackLayout>
+
+            <!-- First Server -->
+            <Label Text="First Server" FontSize="18" FontAttributes="Bold" Margin="0,10,0,0" />
+            <HorizontalStackLayout Spacing="8">
+                <RadioButton x:Name="ServerPlayer1" Content="Player 1" GroupName="FirstServer" IsChecked="True"
+                             CheckedChanged="OnFirstServerChanged" />
+                <RadioButton x:Name="ServerPlayer2" Content="Player 2" GroupName="FirstServer"
+                             CheckedChanged="OnFirstServerChanged" />
+            </HorizontalStackLayout>
+
+            <!-- Start Match -->
+            <Button Text="Start Match"
+                    Command="{Binding StartMatchCommand}"
+                    IsEnabled="{Binding CanStartMatch}"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White"
+                    FontSize="20"
+                    FontAttributes="Bold"
+                    HeightRequest="60"
+                    Margin="0,20,0,0" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

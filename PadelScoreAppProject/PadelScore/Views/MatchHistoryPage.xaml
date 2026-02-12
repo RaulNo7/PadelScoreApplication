@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PadelScore.ViewModels"
+             xmlns:models="clr-namespace:PadelScore.Models"
+             x:Class="PadelScore.Views.MatchHistoryPage"
+             x:DataType="vm:HistoryViewModel"
+             Title="Match History">
+
+    <Grid>
+        <!-- Empty State -->
+        <VerticalStackLayout IsVisible="{Binding IsEmpty}" VerticalOptions="Center"
+                             HorizontalOptions="Center" Spacing="16" Padding="40">
+            <Label Text="🎾" FontSize="60" HorizontalOptions="Center" />
+            <Label Text="No matches yet!" FontSize="20" FontAttributes="Bold"
+                   HorizontalOptions="Center" TextColor="#7F8C8D" />
+            <Button Text="Start a Match" Command="{Binding NavigateToSetupCommand}"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White"
+                    FontSize="16" HeightRequest="50" />
+        </VerticalStackLayout>
+
+        <!-- Match List -->
+        <CollectionView ItemsSource="{Binding Matches}" IsVisible="{Binding IsEmpty, Converter={StaticResource InvertBoolConverter}}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:MatchRecord">
+                    <Frame Margin="10,5" Padding="16" CornerRadius="10"
+                           BackgroundColor="White" HasShadow="True">
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=ViewMatchCommand}"
+                                CommandParameter="{Binding .}" />
+                        </Frame.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout Spacing="6">
+                                <Label FontSize="16" FontAttributes="Bold" TextColor="#2C3E50">
+                                    <Label.Text>
+                                        <MultiBinding StringFormat="{}{0} / {1}  vs  {2} / {3}">
+                                            <Binding Path="TeamAPlayer1" />
+                                            <Binding Path="TeamAPlayer2" />
+                                            <Binding Path="TeamBPlayer1" />
+                                            <Binding Path="TeamBPlayer2" />
+                                        </MultiBinding>
+                                    </Label.Text>
+                                </Label>
+                                <Label Text="{Binding SetScores}" FontSize="14" TextColor="#34495E" />
+                                <HorizontalStackLayout Spacing="12">
+                                    <Label Text="{Binding DeuceMode}" FontSize="12" TextColor="#7F8C8D" />
+                                    <Label Text="{Binding CreatedAt, StringFormat='{0:MMM dd, yyyy HH:mm}'}"
+                                           FontSize="12" TextColor="#BDC3C7" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1" Text="✕" FontSize="18"
+                                    BackgroundColor="#E74C3C" TextColor="White"
+                                    WidthRequest="40" HeightRequest="40"
+                                    CornerRadius="20" Padding="0"
+                                    VerticalOptions="Center"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=DeleteMatchCommand}"
+                                    CommandParameter="{Binding .}" />
+                        </Grid>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,45 @@
+---
+title: Deuce Resolution - Four Modes Compared
+---
+flowchart LR
+    DEUCE["40-40\nDEUCE"] --> ADV_MODE
+    DEUCE --> GP_MODE
+    DEUCE --> KP_MODE
+    DEUCE --> SP_MODE
+
+    subgraph ADV_MODE["Advantage Mode"]
+        direction TB
+        A1["Advantage\nTeam X"] -->|X scores| A2["X Wins Game"]
+        A1 -->|Y scores| A3["Back to Deuce\nrepeats forever"]
+    end
+
+    subgraph GP_MODE["Golden Point Mode"]
+        direction TB
+        G1["Next point\nis decisive"] --> G2["Scoring Team\nWins Game"]
+    end
+
+    subgraph KP_MODE["Killer Point Mode"]
+        direction TB
+        K1{"DeuceCount?"}
+        K1 -->|1| K2["Play Advantage\nnormal rules"]
+        K2 -->|Back to Deuce| K1
+        K1 -->|2 or more| K3["KILLER POINT\nNext point wins"]
+        K3 --> K4["Scoring Team\nWins Game"]
+    end
+
+    subgraph SP_MODE["Star Point Mode"]
+        direction TB
+        S1{"DeuceCount?"}
+        S1 -->|1 or 2| S2["Play Advantage\nnormal rules"]
+        S2 -->|Back to Deuce| S1
+        S1 -->|3 or more| S3["STAR POINT\nNext point wins"]
+        S3 --> S4["Scoring Team\nWins Game"]
+    end
+
+    style DEUCE fill:#E74C3C,color:#fff
+    style A2 fill:#27AE60,color:#fff
+    style G2 fill:#D4AC0D,color:#fff
+    style K4 fill:#C0392B,color:#fff
+    style K3 fill:#C0392B,color:#fff
+    style S4 fill:#8E44AD,color:#fff
+    style S3 fill:#8E44AD,color:#fff

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PadelScore.ViewModels"
+             x:Class="PadelScore.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Settings">
+
+    <ScrollView Padding="20">
+        <VerticalStackLayout Spacing="20">
+
+            <!-- Default Deuce Mode -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Default Deuce Mode" FontSize="18" FontAttributes="Bold" />
+                <HorizontalStackLayout Spacing="8">
+                    <RadioButton x:Name="DeuceAdvantage" Content="Advantage" GroupName="DefaultDeuce"
+                                 CheckedChanged="OnDefaultDeuceModeChanged" />
+                    <RadioButton x:Name="DeuceGoldenPoint" Content="Golden Point" GroupName="DefaultDeuce"
+                                 CheckedChanged="OnDefaultDeuceModeChanged" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="8" Margin="0,-8,0,0">
+                    <RadioButton x:Name="DeuceKillerPoint" Content="Killer Point" GroupName="DefaultDeuce"
+                                 CheckedChanged="OnDefaultDeuceModeChanged" />
+                    <RadioButton x:Name="DeuceStarPoint" Content="Star Point" GroupName="DefaultDeuce"
+                                 CheckedChanged="OnDefaultDeuceModeChanged" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Theme -->
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Theme" FontSize="18" FontAttributes="Bold" />
+                <HorizontalStackLayout Spacing="8">
+                    <RadioButton x:Name="ThemeLight" Content="Light" GroupName="Theme"
+                                 CheckedChanged="OnThemeChanged" />
+                    <RadioButton x:Name="ThemeDark" Content="Dark" GroupName="Theme"
+                                 CheckedChanged="OnThemeChanged" />
+                    <RadioButton x:Name="ThemeSystem" Content="System" GroupName="Theme"
+                                 CheckedChanged="OnThemeChanged" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Haptic Feedback -->
+            <Grid ColumnDefinitions="*,Auto" Padding="0,8">
+                <Label Text="Haptic Feedback" FontSize="16" VerticalOptions="Center" />
+                <Switch Grid.Column="1" IsToggled="{Binding HapticFeedbackEnabled}" />
+            </Grid>
+
+            <!-- Confirm Undo -->
+            <Grid ColumnDefinitions="*,Auto" Padding="0,8">
+                <Label Text="Confirm Undo on Critical Points" FontSize="16" VerticalOptions="Center" />
+                <Switch Grid.Column="1" IsToggled="{Binding ConfirmUndoOnCriticalPoints}" />
+            </Grid>
+
+            <!-- Save Button -->
+            <Button Text="Save Settings"
+                    Command="{Binding SaveSettingsCommand}"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    HeightRequest="50"
+                    Margin="0,10,0,0" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

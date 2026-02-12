@@ -1,0 +1,51 @@
+---
+title: Padel Scoring State Machine v3
+---
+flowchart TD
+    A["Point Scored - Team A or B"] --> B{"Is Tiebreak?"}
+
+    B -->|Yes| TB["Apply Tiebreak Scoring\n7 pts, win by 2"]
+    B -->|No| C{"Both at 40?"}
+
+    C -->|No| D["Increment Points\n0 - 15 - 30 - 40"]
+    C -->|"Yes = Deuce"| DEUCE["Enter Deuce\nDeuceCount + 1"]
+
+    D --> WIN_CHECK{"Score is 40\nand opponent below 40?"}
+    WIN_CHECK -->|No| END1["Update Game State"]
+    WIN_CHECK -->|Yes| GAME_WIN
+
+    DEUCE --> MODE{"Check DeuceMode"}
+
+    MODE -->|Golden Point| GP["Scoring Team\nWINS Game"]
+    MODE -->|"Killer Point\nDeuceCount 2 or more"| KP["KILLER POINT\nScoring Team WINS"]
+    MODE -->|"Star Point\nDeuceCount 3 or more"| SP["STAR POINT\nScoring Team WINS"]
+    MODE -->|"Advantage or\nKiller under 2 or\nStar under 3"| ADV["Set Advantage\nfor Scoring Team"]
+
+    ADV --> ADV_NEXT{"Next Point?"}
+    ADV_NEXT -->|"Ad team scores"| GAME_WIN["Scoring Team\nWINS Game"]
+    ADV_NEXT -->|"Other team scores"| BACK_DEUCE["Return to Deuce\nDeuceCount + 1"]
+    BACK_DEUCE --> MODE
+
+    TB --> TB_WIN{"TB Score 7 or more\nand lead of 2?"}
+    TB_WIN -->|No| TB_UPD["Update TB Points\nRotate Serve every 2 pts"]
+    TB_WIN -->|Yes| GAME_WIN
+
+    GAME_WIN --> SERVE["Rotate Serve\nto Next Player"]
+    SERVE --> SET_CHECK{"Set Won?\n6+ games, 2 game lead"}
+
+    SET_CHECK -->|"No, but 6-6"| TIE_START["Start Tiebreak Game"]
+    SET_CHECK -->|No| NEW_GAME["Start New Game\nReset DeuceCount"]
+    SET_CHECK -->|Yes| MATCH_CHECK{"Match Won?\n2 sets"}
+
+    MATCH_CHECK -->|No| NEW_SET["Start New Set"]
+    MATCH_CHECK -->|Yes| DONE["MATCH COMPLETE"]
+
+    style A fill:#1A5276,color:#fff
+    style GAME_WIN fill:#27AE60,color:#fff
+    style GP fill:#D4AC0D,color:#fff
+    style KP fill:#C0392B,color:#fff
+    style SP fill:#8E44AD,color:#fff
+    style DONE fill:#E67E22,color:#fff
+    style BACK_DEUCE fill:#E74C3C,color:#fff
+    style SERVE fill:#3498DB,color:#fff
+    style TIE_START fill:#8E44AD,color:#fff
