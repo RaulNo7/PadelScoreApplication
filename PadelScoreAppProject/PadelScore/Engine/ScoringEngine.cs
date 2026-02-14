@@ -90,8 +90,8 @@ public static class ScoringEngine
         if (game.IsDeuce)
         {
             if (game.Advantage == null)
-                return "Deuce";
-            return $"Ad {(game.Advantage == Team.A ? "A" : "B")}";
+                return $"Deuce {game.DeuceCount}";
+            return $"Ad {(game.Advantage == Team.A ? "A" : "B")} {game.DeuceCount}";
         }
 
         string scoreA = game.PointsA < 4 ? PointValues[game.PointsA].ToString() : "G";

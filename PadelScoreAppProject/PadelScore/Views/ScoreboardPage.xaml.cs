@@ -17,7 +17,14 @@ public partial class ScoreboardPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        DeviceDisplay.Current.KeepScreenOn = true;
         _vm.LoadMatch();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        DeviceDisplay.Current.KeepScreenOn = false;
     }
 
     private async void OnServeIndicatorTapped(object? sender, TappedEventArgs e)

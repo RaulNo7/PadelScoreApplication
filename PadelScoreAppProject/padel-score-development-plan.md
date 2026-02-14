@@ -1,8 +1,8 @@
 # Padel Score App — Development Plan
 
-**Version 3.7 | February 2026**
+**Version 3.9 | February 2026**
 **Platform:** iOS & Android | **Framework:** .NET MAUI | **Dev OS:** Windows
-**Reference:** Architecture Specification v3.6
+**Reference:** Architecture Specification v3.9
 
 ---
 
@@ -358,7 +358,7 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 |---------|----------|----------|
 | Team A Panel | Left (5* proportion) | Tap to score for Team A. Shows both player names (serving player in **bold yellow #F1C40F**). Blue (#E8F4FD). |
 | Team B Panel | Right (5* proportion) | Mirror of Team A. Serving player in **bold yellow #F1C40F**. Red (#FDEDEC). |
-| Current Game Score | Center (8* proportion), 29pt | "15-30", "Deuce", "Ad A". Sized to prevent line wrapping. |
+| Current Game Score | Center (8* proportion), 29pt | "15-30", "Deuce 1", "Ad A 1", "Deuce 2", "Ad B 2". Numbered deuce/advantage tracking. Sized to prevent line wrapping. |
 | Set Scores | Above game score, BindableLayout, one line per set | Each set: "6-4" in 24pt bold green + "(7-3)" in 16pt light gray if tiebreak. |
 | Tiebreak Score | Between sets & game score, 14pt, parentheses | "(3-2)" shown only during active tiebreaks. Hidden otherwise. |
 | **Serve Indicator** | Full-width banner, always visible | Gold (#F1C40F) background, "Serving: Carlos (Team A)". Tappable for correction. |
@@ -601,6 +601,10 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 1. **Tab switch clears pushed pages:** Added `Navigated` event handler in `AppShell.xaml.cs` that detects tab switches (`ShellSectionChanged` or `ShellContentChanged`). When a tab switch occurs and the navigation stack has pushed pages (e.g., the match scoreboard), it clears `ActiveMatchService.CurrentMatch` and calls `PopToRootAsync(false)` to remove the pushed page. This prevents the scoreboard (with or without victory overlay) from persisting when the user switches to another tab.
 2. **Match already auto-saved:** Since matches are saved to SQLite on every point scored via `_repository.SaveMatchAsync()`, no additional save is needed when the tab switch clears the scoreboard. The match remains in history.
 
+**Deuce & Advantage Numbering (v3.9):**
+1. **Numbered deuce/advantage display:** Updated `FormatGameScore()` in `ScoringEngine.cs` to append `DeuceCount` to deuce and advantage labels. Display now shows "Deuce 1", "Ad A 1", "Deuce 2", "Ad B 2", etc. The existing `GameState.DeuceCount` already tracked the correct number (starts at 1 on first deuce, increments in `DeuceResolver` when returning from advantage to deuce). No model, ViewModel, or XAML changes needed.
+2. **Keep screen on during match:** Added `DeviceDisplay.Current.KeepScreenOn = true` in `ScoreboardPage.OnAppearing()` and `= false` in `OnDisappearing()`. Uses the built-in .NET MAUI API — no platform-specific code or permissions needed. Prevents the device from dimming or locking while scoring courtside.
+
 **Exit Criteria:** All 4 screens functional. Can play a full match from setup through scoring to history. Serve indicator works with manual override. App tested on physical Android device. ✅
 
 ---
@@ -643,6 +647,12 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
   ```
 - [ ] Test on physical iPhone (Hot Restart for debug or cloud .ipa)
 - [x] App icons + splash screen (custom padel racket SVG, green branding #1B8A4E)
+- [x] Splash screen: replaced default ".NET" logo with padel racket + "Padel Score" text
+- [x] Generated 512x512 PNG app icon for Google Play Console store listing
+- [x] Android signing: keystore generated, Release builds produce signed `.aab` and `.apk`
+- [x] ApplicationId set to `com.padelscore.app`, version `1.0.0`
+- [x] `.gitignore` added (excludes `*.keystore`, `bin/`, `obj/`, `.vs/`)
+- [x] Signed release AAB built: `com.padelscore.app-Signed.aab` (30 MB)
 - [ ] Submit to Google Play Console (.aab upload)
 - [ ] Submit to Apple App Store (via Transporter or CI)
 
@@ -753,4 +763,16 @@ dotnet test PadelScore.Tests/PadelScore.Tests.csproj
 
 ---
 
-*Architecture Spec v3.7 — February 2026*
+15. **Splash screen branding.** Replaced the default .NET MAUI splash SVG (which rendered ".NET" in white text) with a custom SVG containing the padel racket icon and "Padel Score" text on green (#1B8A4E) background. The splash screen is configured in `.csproj` via `<MauiSplashScreen>` with matching background color.
+
+16. **Google Play release build pipeline.** Android signing configured in `.csproj` with keystore (`padelscore.keystore`, alias `padelscore`, RSA 2048-bit, 10000-day validity). Release builds via `dotnet publish -f net10.0-android -c Release` produce a signed `.aab` (Android App Bundle) for Google Play upload and a signed `.apk` for direct device testing. A 512x512 PNG app icon was generated for the Google Play Console store listing.
+
+---
+
+17. **Numbered deuce/advantage display.** `FormatGameScore()` appends `DeuceCount` to "Deuce" and "Ad" labels (e.g., "Deuce 1", "Ad A 2"). `DeuceCount` starts at 1 when 40-40 is first reached and increments each time advantage is lost and the game returns to deuce. The advantage number matches the deuce number that produced it, providing a natural count for players.
+
+18. **Screen always on during match.** `ScoreboardPage` sets `DeviceDisplay.Current.KeepScreenOn = true` on `OnAppearing` and resets to `false` on `OnDisappearing`. This is essential for courtside use where the scorer cannot repeatedly unlock the phone between points.
+
+---
+
+*Architecture Spec v3.9 — February 2026*
