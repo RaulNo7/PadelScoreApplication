@@ -71,7 +71,7 @@ public class ServeRotationTests
     public void OverrideServer_ChangesServer()
     {
         var serve = ServeRotationService.InitializeServe(Team.A, _carlos, TeamA, TeamB);
-        var overridden = ServeRotationService.OverrideServer(serve, Team.B, _pedro);
+        var overridden = ServeRotationService.OverrideServer(serve, Team.B, _pedro, TeamA, TeamB);
 
         overridden.ServingTeam.Should().Be(Team.B);
         overridden.ServingPlayer.Name.Should().Be("Pedro");
@@ -83,7 +83,7 @@ public class ServeRotationTests
     public void RotateServe_AfterOverride_ResumesNormalRotation()
     {
         var serve = ServeRotationService.InitializeServe(Team.A, _carlos, TeamA, TeamB);
-        var overridden = ServeRotationService.OverrideServer(serve, Team.B, _pedro);
+        var overridden = ServeRotationService.OverrideServer(serve, Team.B, _pedro, TeamA, TeamB);
         var next = ServeRotationService.RotateServe(overridden, TeamA, TeamB, false, false);
 
         next.IsManualOverride.Should().BeFalse();

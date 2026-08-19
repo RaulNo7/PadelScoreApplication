@@ -141,7 +141,8 @@ public partial class ScoreboardViewModel : ObservableObject
             ? Team.A : Team.B;
 
         var next = MatchState.Clone();
-        next.ServeState = ServeRotationService.OverrideServer(next.ServeState, team, player);
+        next.ServeState = ServeRotationService.OverrideServer(next.ServeState, team, player,
+            next.TeamA, next.TeamB);
         MatchState = next;
         UpdateDisplayProperties();
     }

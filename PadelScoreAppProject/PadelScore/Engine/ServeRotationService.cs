@@ -58,12 +58,20 @@ public static class ServeRotationService
         return SwitchServingTeam(next, teamA, teamB);
     }
 
-    public static ServeState OverrideServer(ServeState current, Team team, PlayerInfo player)
+    public static ServeState OverrideServer(ServeState current, Team team, PlayerInfo player,
+        TeamInfo teamA, TeamInfo teamB)
     {
         var next = current.Clone();
         next.ServingTeam = team;
         next.ServingPlayer = player;
         next.IsManualOverride = true;
+
+        // Update next server for the overridden team so rotation stays correct
+        if (team == Team.A)
+            next.TeamANextServer = GetOtherPlayer(player, teamA);
+        else
+            next.TeamBNextServer = GetOtherPlayer(player, teamB);
+
         return next;
     }
 

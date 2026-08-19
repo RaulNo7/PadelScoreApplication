@@ -1,8 +1,8 @@
 # Padel Score App — Development Plan
 
-**Version 3.9 | February 2026**
+**Version 3.10 | February 2026**
 **Platform:** iOS & Android | **Framework:** .NET MAUI | **Dev OS:** Windows
-**Reference:** Architecture Specification v3.9
+**Reference:** Architecture Specification v3.10
 
 ---
 
@@ -605,6 +605,9 @@ static bool IsStarPoint(GameState game, DeuceMode mode);     // true when DeuceC
 1. **Numbered deuce/advantage display:** Updated `FormatGameScore()` in `ScoringEngine.cs` to append `DeuceCount` to deuce and advantage labels. Display now shows "Deuce 1", "Ad A 1", "Deuce 2", "Ad B 2", etc. The existing `GameState.DeuceCount` already tracked the correct number (starts at 1 on first deuce, increments in `DeuceResolver` when returning from advantage to deuce). No model, ViewModel, or XAML changes needed.
 2. **Keep screen on during match:** Added `DeviceDisplay.Current.KeepScreenOn = true` in `ScoreboardPage.OnAppearing()` and `= false` in `OnDisappearing()`. Uses the built-in .NET MAUI API — no platform-specific code or permissions needed. Prevents the device from dimming or locking while scoring courtside.
 
+**Bug Fix — Serve Rotation After Manual Override (v3.10):**
+The manual serve override (`OverrideServer`) was not updating the team's "next server" tracking. After overriding Team A P1 → P2, the `TeamANextServer` still pointed to P2, so when Team A's turn came again the rotation repeated P2 instead of switching back to P1. **Fix:** `OverrideServer` now takes `TeamInfo` parameters and updates `TeamANextServer` or `TeamBNextServer` to the other player on the overridden team, keeping the alternation correct after the current game.
+
 **Exit Criteria:** All 4 screens functional. Can play a full match from setup through scoring to history. Serve indicator works with manual override. App tested on physical Android device. ✅
 
 ---
@@ -775,4 +778,8 @@ dotnet test PadelScore.Tests/PadelScore.Tests.csproj
 
 ---
 
-*Architecture Spec v3.9 — February 2026*
+19. **Manual override preserves rotation.** `OverrideServer` now accepts `TeamInfo` parameters and updates `TeamANextServer`/`TeamBNextServer` to the other player on the overridden team. Previously, overriding to Player 2 left the "next server" pointer stale, causing Player 2 to serve again on the team's next turn instead of alternating back to Player 1.
+
+---
+
+*Architecture Spec v3.10 — February 2026*
